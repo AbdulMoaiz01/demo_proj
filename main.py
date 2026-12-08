@@ -5,15 +5,20 @@ from document_reader import (
     load_documents
 )
 
+from search_engine import search_documents
+
 
 def main():
+
     print("=" * 50)
     print("DOCUMENT CONTENT SEARCH & RETRIEVAL SYSTEM")
     print("=" * 50)
 
-    folder_path = input("Enter document folder path: ").strip()
+    folder_path = input(
+        "Enter document folder path: "
+    ).strip()
 
-    if not validate_folder(folder_path):
+    if not folder_path or not validate_folder(folder_path):
         print("Invalid folder path.")
         return
 
@@ -29,14 +34,58 @@ def main():
 
     documents = load_documents(files)
 
-    print("\nSupported documents:", len(files))
-    print("Documents loaded:", len(documents))
+    if not documents:
+        print("No readable documents found.")
+        return
 
-    for document in documents:
-        print("\n" + "-" * 50)
-        print("Filename:", document["filename"])
-        print("-" * 50)
-        print(document["content"])
+    print("\nDocuments loaded:", len(documents))
+
+    print("\n1. Keyword Search")
+    print("2. Phrase Search")
+
+    choice = input("Enter your choice: ").strip()
+
+    if choice == "1":
+        mode = "keyword"
+
+    elif choice == "2":
+        mode = "phrase"
+
+    else:
+        print("Invalid choice.")
+        return
+
+    query = input("Enter search query: ")
+
+    try:
+        results = search_documents(
+            documents, query, mode
+        )
+
+    except ValueError as error:
+        print(error)
+        return
+
+    print("\n" + "=" * 50)
+    print("SEARCH RESULTS")
+    print("=" * 50)
+
+    if not results:
+        print("No matching documents found.")
+        return
+
+    for result in results:
+        print(
+            f"{result['filename']} : "
+            f"{result['occurrences']} occurrence(s)"
+        )
+
+    print("\nMatching documents:", len(results))
+
+    print(
+        "Total occurrences:",
+        sum(result["occurrences"] for result in results)
+    )
 
 
 if __name__ == "__main__":
