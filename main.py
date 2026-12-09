@@ -7,86 +7,120 @@ from document_reader import (
 
 from search_engine import search_documents
 
+from result_handler import display_results
 
-def main():
 
-    print("=" * 50)
+def display_title():
+    print("=" * 55)
     print("DOCUMENT CONTENT SEARCH & RETRIEVAL SYSTEM")
-    print("=" * 50)
+    print("=" * 55)
 
-    folder_path = input(
-        "Enter document folder path: "
-    ).strip()
 
-    if not folder_path or not validate_folder(folder_path):
-        print("Invalid folder path.")
-        return
+def display_menu():
+    print("\n========== MAIN MENU ==========")
+    print("1. Keyword Search")
+    print("2. Phrase Search")
+    print("3. Change Document Folder")
+    print("4. Exit")
+    print("===============================")
+
+
+def get_folder_path():
+
+    while True:
+
+        folder_path = input(
+            "\nEnter document folder path "
+            "(or press Enter for documents): "
+        ).strip()
+
+        if not folder_path:
+            folder_path = "documents"
+
+        if validate_folder(folder_path):
+            return folder_path
+
+        print("Invalid folder path. Please try again.")
+
+
+def prepare_documents(folder_path):
 
     try:
         files = get_supported_files(folder_path)
+
     except OSError as error:
         print(f"Unable to access folder: {error}")
-        return
+        return []
 
     if not files:
         print("No supported documents found.")
-        return
+        return []
 
     documents = load_documents(files)
 
+    print("\nSupported files:", len(files))
+    print("Documents loaded:", len(documents))
+    print("Unreadable files:", len(files) - len(documents))
+
+    return documents
+
+
+def run_search(documents, mode):
+
     if not documents:
-        print("No readable documents found.")
+        print("No readable documents available.")
         return
 
-    print("\nDocuments loaded:", len(documents))
-
-    print("\n1. Keyword Search")
-    print("2. Phrase Search")
-
-    choice = input("Enter your choice: ").strip()
-
-    if choice == "1":
-        mode = "keyword"
-
-    elif choice == "2":
-        mode = "phrase"
-
-    else:
-        print("Invalid choice.")
-        return
-
-    query = input("Enter search query: ")
+    query = input("\nEnter search query: ")
 
     try:
         results = search_documents(
             documents, query, mode
         )
 
+        display_results(results, len(documents))
+
     except ValueError as error:
-        print(error)
-        return
+        print(f"Search error: {error}")
 
-    print("\n" + "=" * 50)
-    print("SEARCH RESULTS")
-    print("=" * 50)
 
-    if not results:
-        print("No matching documents found.")
-        return
+def main():
 
-    for result in results:
-        print(
-            f"{result['filename']} : "
-            f"{result['occurrences']} occurrence(s)"
-        )
+    display_title()
 
-    print("\nMatching documents:", len(results))
+    folder_path = get_folder_path()
 
-    print(
-        "Total occurrences:",
-        sum(result["occurrences"] for result in results)
-    )
+    documents = prepare_documents(folder_path)
+
+    while True:
+
+        print("\nCurrent folder:", folder_path)
+
+        display_menu()
+
+        choice = input("Enter your choice: ").strip()
+
+        if choice == "1":
+            run_search(documents, "keyword")
+
+        elif choice == "2":
+            run_search(documents, "phrase")
+
+        elif choice == "3":
+            folder_path = get_folder_path()
+            documents = prepare_documents(folder_path)
+
+        elif choice == "4":
+            print("\nThank you for using our system.")
+            break
+
+        else:
+            print("Invalid choice. Please try again.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+
+    except (KeyboardInterrupt, EOFError):
+        print("\nApplication closed.")
