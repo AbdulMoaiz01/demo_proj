@@ -64,3 +64,23 @@ def load_documents(files):
             print(f"Unable to read {Path(file).name}: {error}")
 
     return documents
+
+def filter_documents(documents, file_type="all"):
+
+    file_type = file_type.strip().lower()
+
+    if file_type not in ("all", "txt", "docx"):
+        raise ValueError("Invalid file type")
+
+    if file_type == "all":
+        return list(documents)
+
+    return list(
+        filter(
+            lambda document:
+            document["filename"].lower().endswith(
+                "." + file_type
+            ),
+            documents
+        )
+    )
