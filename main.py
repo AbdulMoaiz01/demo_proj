@@ -11,17 +11,22 @@ from result_handler import display_results
 
 
 def display_title():
+
     print("=" * 55)
     print("DOCUMENT CONTENT SEARCH & RETRIEVAL SYSTEM")
+    print("Version 1.1.0")
     print("=" * 55)
 
 
 def display_menu():
+
     print("\n========== MAIN MENU ==========")
     print("1. Keyword Search")
     print("2. Phrase Search")
-    print("3. Change Document Folder")
-    print("4. Exit")
+    print("3. AND Search")
+    print("4. OR Search")
+    print("5. Change Document Folder")
+    print("6. Exit")
     print("===============================")
 
 
@@ -71,16 +76,26 @@ def run_search(documents, mode):
         print("No readable documents available.")
         return
 
+    if mode == "and":
+        print("\nExample: Python AND Software")
+
+    elif mode == "or":
+        print("\nExample: Python OR Java")
+
     query = input("\nEnter search query: ")
 
     try:
+
         results = search_documents(
             documents, query, mode
         )
 
-        display_results(results, len(documents))
+        display_results(
+            results, len(documents)
+        )
 
     except ValueError as error:
+
         print(f"Search error: {error}")
 
 
@@ -92,33 +107,48 @@ def main():
 
     documents = prepare_documents(folder_path)
 
+    search_modes = {
+        "1": "keyword",
+        "2": "phrase",
+        "3": "and",
+        "4": "or"
+    }
+
     while True:
 
         print("\nCurrent folder:", folder_path)
 
         display_menu()
 
-        choice = input("Enter your choice: ").strip()
+        choice = input(
+            "Enter your choice: "
+        ).strip()
 
-        if choice == "1":
-            run_search(documents, "keyword")
+        if choice in search_modes:
 
-        elif choice == "2":
-            run_search(documents, "phrase")
+            run_search(
+                documents,
+                search_modes[choice]
+            )
 
-        elif choice == "3":
+        elif choice == "5":
+
             folder_path = get_folder_path()
+
             documents = prepare_documents(folder_path)
 
-        elif choice == "4":
+        elif choice == "6":
+
             print("\nThank you for using our system.")
             break
 
         else:
+
             print("Invalid choice. Please try again.")
 
 
 if __name__ == "__main__":
+
     try:
         main()
 

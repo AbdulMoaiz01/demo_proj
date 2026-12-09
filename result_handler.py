@@ -3,6 +3,7 @@ from functools import reduce
 
 
 def calculate_total_matches(results):
+
     return reduce(
         lambda total, result: total + result["occurrences"],
         results,
@@ -11,11 +12,23 @@ def calculate_total_matches(results):
 
 
 def generate_summary(results, total_documents):
+
     return {
         "documents_searched": total_documents,
         "matching_documents": len(results),
         "total_occurrences": calculate_total_matches(results)
     }
+
+
+def rank_results(results):
+
+    return sorted(
+        results,
+        key=lambda result: (
+            -result["occurrences"],
+            result["filename"].casefold()
+        )
+    )
 
 
 def format_results(results):
@@ -29,7 +42,7 @@ def format_results(results):
     )
 
     header = (
-        f"{'No.':<5}"
+        f"{'Rank':<6}"
         f"{'Filename':<{filename_width}}"
         f"{'Occurrences':>15}"
     )
@@ -37,7 +50,7 @@ def format_results(results):
     separator = "-" * len(header)
 
     rows = [
-        f"{index:<5}"
+        f"{index:<6}"
         f"{result['filename']:<{filename_width}}"
         f"{result['occurrences']:>15}"
 
@@ -47,16 +60,31 @@ def format_results(results):
     return "\n".join([header, separator] + rows)
 
 
+def format_previews(results):
+
+    previews = [
+        f"{result['filename']}\n"
+        f"{result.get('preview', '')}\n"
+
+        for result in results
+        if result.get("preview")
+    ]
+
+    return "\n".join(previews)
+
+
 def display_results(results, total_documents):
+
+    ranked_results = rank_results(results)
 
     print("\n" + "=" * 55)
     print("SEARCH RESULTS")
     print("=" * 55)
 
-    print(format_results(results))
+    print(format_results(ranked_results))
 
     summary = generate_summary(
-        results, total_documents
+        ranked_results, total_documents
     )
 
     print("\n" + "-" * 55)
@@ -77,3 +105,12 @@ def display_results(results, total_documents):
     )
 
     print("-" * 55)
+
+    previews = format_previews(ranked_results)
+
+    if previews:
+
+        print("\nTEXT PREVIEWS")
+        print("=" * 55)
+
+        print(previews)
