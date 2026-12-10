@@ -2,19 +2,42 @@
 import re
 import unicodedata
 
+from types import MappingProxyType
+
+WORD_VARIATIONS = MappingProxyType({
+    "programs": "program",
+    "programming": "program",
+    "programmed": "program",
+    "programmer": "program",
+    "programmers": "program",
+
+    "development": "develop",
+    "developments": "develop",
+    "developing": "develop",
+    "developed": "develop",
+    "developer": "develop",
+    "developers": "develop",
+
+    "searching": "search",
+    "searched": "search",
+    "searches": "search",
+
+    "studies": "study",
+    "studying": "study",
+    "studied": "study"
+})
 
 def normalize_text(text):
+
     return text.casefold()
 
-
 def clean_query(query):
+
     return query.strip()
 
 def validate_query(query):
 
     return bool(clean_query(query))
-
-
 
 def extract_keywords(query, operator):
 
@@ -34,31 +57,40 @@ def extract_keywords(query, operator):
     keywords = list(map(clean_query, keywords))
 
     if len(keywords) < 2:
+
         raise ValueError(
             f"Enter at least two keywords separated by {operator}"
         )
 
     if any(not keyword for keyword in keywords):
+
         raise ValueError("Missing keyword")
 
-    if any(len(keyword.split()) != 1 for keyword in keywords):
+    if any(
+        len(keyword.split()) != 1
+        for keyword in keywords
+    ):
+
         raise ValueError("Enter single-word keywords only")
 
     if any(
         keyword.upper() in ("AND", "OR")
         for keyword in keywords
     ):
+
         raise ValueError("Invalid Boolean query")
 
-    return list(dict.fromkeys(
-        map(normalize_text, keywords)
-    ))
+    return list(
+        dict.fromkeys(
+            map(normalize_text, keywords)
+        )
+    )
 
-def validate_boolean_query(query, mode):
+def validate_boolean_query(query, operator):
 
     try:
 
-        extract_keywords(query, mode)
+        extract_keywords(query, operator)
 
         return True
 
@@ -66,21 +98,17 @@ def validate_boolean_query(query, mode):
 
         return False
 
-
 def advanced_normalize(text):
 
     text = unicodedata.normalize(
         "NFKD", text.casefold()
     )
 
-    text = "".join(
+    return "".join(
         character
         for character in text
         if not unicodedata.combining(character)
     )
-
-    return text
-
 
 def tokenize(text):
 
@@ -88,37 +116,13 @@ def tokenize(text):
 
     return re.findall(r"\b[^\W_]+\b", text)
 
-
 def stem_word(word):
 
     word = advanced_normalize(word)
 
-    word_variations = {
-        "programs": "program",
-        "programming": "program",
-        "programmed": "program",
-        "programmer": "program",
-        "programmers": "program",
+    if word in WORD_VARIATIONS:
 
-        "development": "develop",
-        "developments": "develop",
-        "developing": "develop",
-        "developed": "develop",
-        "developer": "develop",
-        "developers": "develop",
-
-        "searching": "search",
-        "searched": "search",
-        "searches": "search",
-
-        "studies": "study",
-        "studying": "study",
-        "studied": "study"
-    }
-
-    if word in word_variations:
-
-        return word_variations[word]
+        return WORD_VARIATIONS[word]
 
     if len(word) > 4 and word.endswith("ies"):
 
@@ -142,9 +146,8 @@ def stem_word(word):
 
     return word
 
-
 def process_advanced_text(text):
 
-    words = tokenize(text)
-
-    return list(map(stem_word, words))
+    return list(
+        map(stem_word, tokenize(text))
+    )

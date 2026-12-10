@@ -11,6 +11,15 @@ from text_processor import (
     process_advanced_text
 )
 
+PREVIEW_CONTEXT = 45
+
+VALID_SEARCH_MODES = (
+    "keyword",
+    "phrase",
+    "and",
+    "or",
+    "advanced"
+)
 
 def search_keyword(text, keyword):
 
@@ -24,7 +33,6 @@ def search_keyword(text, keyword):
 
     return len(re.findall(pattern, text))
 
-
 def search_phrase(text, phrase):
 
     text = normalize_text(text)
@@ -34,7 +42,6 @@ def search_phrase(text, phrase):
         return 0
 
     return text.count(phrase)
-
 
 def count_occurrences(text, query, mode="keyword"):
 
@@ -47,7 +54,6 @@ def count_occurrences(text, query, mode="keyword"):
         raise ValueError("Invalid search mode")
 
     return search_methods[mode](text, query)
-
 
 def search_and(text, keywords):
 
@@ -65,10 +71,9 @@ def search_and(text, keywords):
 
     return 0
 
-
 def search_or(text, keywords):
 
-    counts = list(
+    return sum(
         map(
             lambda keyword: search_keyword(
                 text, keyword
@@ -77,10 +82,47 @@ def search_or(text, keywords):
         )
     )
 
-    return sum(counts)
+def search_advanced(text, query):
 
+    query_words = tokenize(query)
 
-def generate_preview(text, keywords, context=45):
+    if len(query_words) != 1:
+        raise ValueError(
+            "Enter a single word for advanced search"
+        )
+
+    keyword = stem_word(query_words[0])
+
+    words = process_advanced_text(text)
+
+    return words.count(keyword)
+
+def extract_preview(text, match, context):
+
+    start = max(
+        0, match.start() - context
+    )
+
+    end = min(
+        len(text),
+        match.end() + context
+    )
+
+    preview = " ".join(
+        text[start:end].split()
+    )
+
+    if start > 0:
+        preview = "..." + preview
+
+    if end < len(text):
+        preview += "..."
+
+    return preview
+
+def generate_preview(
+    text, keywords, context=PREVIEW_CONTEXT
+):
 
     if not keywords:
         return ""
@@ -98,42 +140,13 @@ def generate_preview(text, keywords, context=45):
     if not match:
         return ""
 
-    start = max(0, match.start() - context)
-
-    end = min(
-        len(text),
-        match.end() + context
+    return extract_preview(
+        text, match, context
     )
 
-    preview = text[start:end]
-
-    preview = " ".join(preview.split())
-
-    if start > 0:
-        preview = "..." + preview
-
-    if end < len(text):
-        preview += "..."
-
-    return preview
-
-def search_advanced(text, query):
-
-    query_words = tokenize(query)
-
-    if len(query_words) != 1:
-        raise ValueError(
-            "Enter a single word for advanced search"
-        )
-
-    keyword = stem_word(query_words[0])
-
-    words = process_advanced_text(text)
-
-    return words.count(keyword)
-
-
-def generate_advanced_preview(text, query, context=45):
+def generate_advanced_preview(
+    text, query, context=PREVIEW_CONTEXT
+):
 
     query_words = tokenize(query)
 
@@ -150,119 +163,111 @@ def generate_advanced_preview(text, query, context=45):
 
         if stem_word(match.group()) == keyword:
 
-            start = max(
-                0, match.start() - context
+            return extract_preview(
+                text, match, context
             )
-
-            end = min(
-                len(text),
-                match.end() + context
-            )
-
-            preview = " ".join(
-                text[start:end].split()
-            )
-
-            if start > 0:
-                preview = "..." + preview
-
-            if end < len(text):
-                preview += "..."
-
-            return preview
 
     return ""
 
+def create_search_result(
+    document, search_function, preview_function
+):
 
-def search_documents(documents, query, mode="keyword"):
+    content = document["content"]
+
+    occurrences = search_function(content)
+
+    if occurrences == 0:
+        return None
+
+    return {
+        "filename": document["filename"],
+        "occurrences": occurrences,
+        "preview": preview_function(content)
+    }
+
+def validate_search_input(query, mode):
 
     if not validate_query(query):
         raise ValueError("Search query cannot be empty")
 
-    query = clean_query(query)
-
-    valid_modes = (
-        "keyword",
-        "phrase",
-        "and",
-        "or",
-        "advanced"
-    )
-
-    if mode not in valid_modes:
+    if mode not in VALID_SEARCH_MODES:
         raise ValueError("Invalid search mode")
 
+    query = clean_query(query)
+
     if mode == "keyword" and len(query.split()) != 1:
+
         raise ValueError(
             "Use phrase search for multiple words"
         )
 
-    if mode == "advanced":
+    if mode == "advanced" and len(tokenize(query)) != 1:
 
-        if len(tokenize(query)) != 1:
-            raise ValueError(
-                "Enter a single word for advanced search"
-            )
-
-        results = map(
-            lambda document: {
-                "filename": document["filename"],
-
-                "occurrences": search_advanced(
-                    document["content"], query
-                ),
-
-                "preview": generate_advanced_preview(
-                    document["content"], query
-                )
-            },
-            documents
+        raise ValueError(
+            "Enter a single word for advanced search"
         )
 
-    elif mode in ("and", "or"):
+    return query
+
+def get_search_functions(query, mode):
+
+    if mode == "advanced":
+
+        return (
+            lambda text: search_advanced(text, query),
+            lambda text: generate_advanced_preview(
+                text, query
+            )
+        )
+
+    if mode in ("and", "or"):
 
         keywords = extract_keywords(query, mode)
 
-        search_function = (
+        boolean_function = (
             search_and if mode == "and"
             else search_or
         )
 
-        results = map(
-            lambda document: {
-                "filename": document["filename"],
-
-                "occurrences": search_function(
-                    document["content"], keywords
-                ),
-
-                "preview": generate_preview(
-                    document["content"], keywords
-                )
-            },
-            documents
+        return (
+            lambda text: boolean_function(
+                text, keywords
+            ),
+            lambda text: generate_preview(
+                text, keywords
+            )
         )
 
-    else:
-
-        results = map(
-            lambda document: {
-                "filename": document["filename"],
-
-                "occurrences": count_occurrences(
-                    document["content"], query, mode
-                ),
-
-                "preview": generate_preview(
-                    document["content"], [query]
-                )
-            },
-            documents
+    return (
+        lambda text: count_occurrences(
+            text, query, mode
+        ),
+        lambda text: generate_preview(
+            text, [query]
         )
-
-    matching_results = filter(
-        lambda result: result["occurrences"] > 0,
-        results
     )
 
-    return list(matching_results)
+def search_documents(documents, query, mode="keyword"):
+
+    query = validate_search_input(query, mode)
+
+    search_function, preview_function = (
+        get_search_functions(query, mode)
+    )
+
+    results = map(
+        lambda document: create_search_result(
+            document,
+            search_function,
+            preview_function
+        ),
+        documents
+    )
+
+    return list(
+        filter(
+            lambda result: result is not None,
+            results
+        )
+    )
