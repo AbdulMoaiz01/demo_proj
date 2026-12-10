@@ -1,0 +1,4 @@
+Python is a popular programming language.
+Python supports functional programming.
+Functional programming uses pure functions.
+Software development requires testing.

@@ -1,0 +1,17 @@
+venv/
+.venv/
+
+__pycache__/
+*.pyc
+*.pyo
+
+.vscode/
+.idea/
+
+.pytest_cache/
+.coverage
+
+.DS_Store
+Thumbs.db
+
+~$*.docx

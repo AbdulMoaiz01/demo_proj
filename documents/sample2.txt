@@ -1,0 +1,4 @@
+Software Construction and Development is an important subject.
+Python is used for software development.
+Functional programming improves code reusability.
+Software testing improves reliability.
